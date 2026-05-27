@@ -1,0 +1,17 @@
+rules:
+  - category: spam
+    risk_level: review
+    keywords:
+      - free money
+      - click here
+      - "\u52a0\u5fae\u4fe1"
+  - category: abuse
+    risk_level: block
+    keywords:
+      - idiot
+      - "\u50bb\u74dc"
+  - category: fraud
+    risk_level: block
+    keywords:
+      - password
+      - "\u9a8c\u8bc1\u7801"
