@@ -1,17 +1,119 @@
-rules:
-  - category: spam
-    risk_level: review
-    keywords:
-      - free money
-      - click here
-      - "\u52a0\u5fae\u4fe1"
-  - category: abuse
-    risk_level: block
-    keywords:
-      - idiot
-      - "\u50bb\u74dc"
-  - category: fraud
-    risk_level: block
-    keywords:
-      - password
-      - "\u9a8c\u8bc1\u7801"
+default_strategy_id: strategy_default
+
+dictionaries:
+  - dictionary_id: dict_fraud
+    name: Fraud blocked terms
+    dictionary_type: blocked
+    terms:
+      - term: password
+        category: fraud
+        risk_level: block
+      - term: "\u9a8c\u8bc1\u7801"
+        category: fraud
+        risk_level: block
+
+  - dictionary_id: dict_spam
+    name: Spam review terms
+    dictionary_type: blocked
+    terms:
+      - term: free money
+        category: spam
+        risk_level: review
+      - term: click here
+        category: spam
+        risk_level: review
+      - term: "\u52a0\u5fae\u4fe1"
+        category: spam
+        risk_level: review
+
+  - dictionary_id: dict_abuse
+    name: Abuse blocked terms
+    dictionary_type: blocked
+    terms:
+      - term: idiot
+        category: abuse
+        risk_level: block
+      - term: "\u50bb\u74dc"
+        category: abuse
+        risk_level: block
+
+  - dictionary_id: dict_brand_whitelist
+    name: Brand whitelist
+    dictionary_type: whitelist
+    terms:
+      - term: "\u5b98\u65b9\u9a8c\u8bc1\u7801"
+        category: whitelist
+        risk_level: pass
+
+strategies:
+  - strategy_id: strategy_default
+    business_id: default
+    scene: default
+    version: v2026.06.02.001
+    enabled: true
+    fail_open: true
+    max_text_length: 10000
+    language: zh
+    blocked_dictionary_ids:
+      - dict_fraud
+      - dict_spam
+      - dict_abuse
+    whitelist_dictionary_ids:
+      - dict_brand_whitelist
+    preprocess:
+      normalize_width: true
+      lowercase: true
+      remove_invisible_chars: true
+      deduplicate_spaces: true
+    decision:
+      block_on:
+        - block
+      review_on:
+        - review
+
+  - strategy_id: strategy_comment_default
+    business_id: biz_001
+    scene: comment
+    version: v2026.06.02.001
+    enabled: true
+    fail_open: true
+    max_text_length: 10000
+    language: zh
+    blocked_dictionary_ids:
+      - dict_fraud
+      - dict_abuse
+    whitelist_dictionary_ids:
+      - dict_brand_whitelist
+    preprocess:
+      normalize_width: true
+      lowercase: true
+      remove_invisible_chars: true
+      deduplicate_spaces: true
+    decision:
+      block_on:
+        - block
+      review_on:
+        - review
+
+  - strategy_id: strategy_private_message_light
+    business_id: biz_001
+    scene: private_message
+    version: v2026.06.02.001
+    enabled: true
+    fail_open: true
+    max_text_length: 20000
+    language: zh
+    blocked_dictionary_ids:
+      - dict_fraud
+      - dict_spam
+    whitelist_dictionary_ids: []
+    preprocess:
+      normalize_width: true
+      lowercase: true
+      remove_invisible_chars: true
+      deduplicate_spaces: true
+    decision:
+      block_on:
+        - block
+      review_on:
+        - review
