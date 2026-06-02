@@ -1,14 +1,16 @@
 # Text Moderation Service
 
-一个从零开始的文本违规检测微服务。第一版采用“可配置规则引擎 + FastAPI”的实现方式，后续可以逐步接入模型审核、审计日志、批量检测和管理后台。
+一个从零开始演进的文本违规检测云服务项目。当前版本采用“FastAPI + 本地策略配置 + 多词库规则检测”的实现方式，已经预留业务、场景、策略、词库、白名单和企业级响应结构，后续可以逐步接入鉴权、Kafka、Elasticsearch、审计日志、报表和 Portal 管理后台。
 
 ## 软件开发流程
 
 1. 需求定义：见 `docs/requirements.md`。
 2. API 设计：见 `docs/api.md`。
-3. 服务实现：`app/main.py` 提供 HTTP API，`app/services/moderation.py` 提供检测逻辑。
-4. 规则配置：`config/rules.example.yml`。
-5. 测试验证：`tests/`。
+3. 架构设计：见 `docs/design.md`。
+4. 开发任务拆分：见 `docs/development-tasks.md`。
+5. 服务实现：`app/main.py` 提供 HTTP API，`app/services/` 提供预处理、策略、词库和决策逻辑。
+6. 规则配置：`config/rules.example.yml`。
+7. 测试验证：`tests/`。
 
 ## 本地运行
 
@@ -16,35 +18,70 @@
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8010
+```
+
+如果 PowerShell 禁止执行激活脚本，可以不激活虚拟环境，直接使用虚拟环境里的 Python：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8010
 ```
 
 服务启动后访问：
 
-- 健康检查：http://127.0.0.1:8000/health
-- 交互式文档：http://127.0.0.1:8000/docs
+- 健康检查：http://127.0.0.1:8010/health
+- 存活检查：http://127.0.0.1:8010/health/live
+- 就绪检查：http://127.0.0.1:8010/health/ready
+- 交互式文档：http://127.0.0.1:8010/docs
+
+如果启动时报 `[WinError 10013]`，通常是端口被占用或被 Windows 保留。可以换一个端口，例如 `--port 8020`。
 
 ## 示例请求
 
 ```powershell
-$payload = @{ text = "请不要索要验证码"; trace_id = "demo-1" } | ConvertTo-Json
+$payload = @{
+  business_id = "biz_001"
+  scene = "comment"
+  text = "请不要索要验证码"
+  trace_id = "demo-1"
+} | ConvertTo-Json
 $bytes = [System.Text.Encoding]::UTF8.GetBytes($payload)
 Invoke-RestMethod `
   -Method Post `
-  -Uri http://127.0.0.1:8000/v1/moderation/check `
+  -Uri http://127.0.0.1:8010/v1/text/check `
   -ContentType "application/json; charset=utf-8" `
   -Body $bytes
 ```
 
+旧接口 `/v1/moderation/check` 暂时保留兼容，后续主接口以 `/v1/text/check` 为准。
+
 ## 测试
 
 ```powershell
-pytest
+python -m pytest
 ```
+
+未激活虚拟环境时：
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
+
+## 当前能力
+
+- 支持企业级检测请求结构：`business_id`、`scene`、`text`、`trace_id`、`options`、`metadata`。
+- 支持多业务、多场景策略选择。
+- 支持多个词库组合检测。
+- 支持白名单词库优先放通。
+- 支持文本预处理：大小写归一、全半角归一、不可见字符清理、重复空白合并。
+- 支持 `pass`、`review`、`block` 三类决策。
+- 保留旧版 `/v1/moderation/check` 兼容接口。
 
 ## 后续迭代建议
 
-- 增加批量检测接口。
-- 增加规则热加载和规则版本号。
-- 增加审核日志、指标和告警。
-- 接入大模型或专用分类模型，规则引擎作为兜底层。
+- 增加 `app_id + app_secret + HMAC-SHA256` 鉴权。
+- 将本地策略和词库配置迁移到数据库。
+- 接入 Kafka 异步检测链路。
+- 接入 Elasticsearch 支持词库检索、日志检索和报表。
+- 增加 Portal 管理台和自研审批流。

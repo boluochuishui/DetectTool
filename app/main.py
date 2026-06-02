@@ -1,7 +1,12 @@
 from fastapi import Depends, FastAPI
 
-from app.config import ModerationRules, get_rules
-from app.schemas import ModerationRequest, ModerationResponse
+from app.config import PlatformConfig, get_platform_config
+from app.schemas import (
+    ModerationRequest,
+    ModerationResponse,
+    TextCheckRequest,
+    TextCheckResponse,
+)
 from app.services.moderation import TextModerator
 
 
@@ -17,11 +22,29 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/v1/moderation/check", response_model=ModerationResponse)
-def check_text(
-    request: ModerationRequest,
-    rules: ModerationRules = Depends(get_rules),
-) -> ModerationResponse:
-    moderator = TextModerator(rules)
-    return moderator.moderate(request)
+@app.get("/health/live")
+def live() -> dict[str, str]:
+    return {"status": "ok"}
 
+
+@app.get("/health/ready")
+def ready() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/v1/text/check", response_model=TextCheckResponse)
+def check_text(
+    request: TextCheckRequest,
+    config: PlatformConfig = Depends(get_platform_config),
+) -> TextCheckResponse:
+    moderator = TextModerator(config)
+    return moderator.check(request)
+
+
+@app.post("/v1/moderation/check", response_model=ModerationResponse)
+def legacy_check_text(
+    request: ModerationRequest,
+    config: PlatformConfig = Depends(get_platform_config),
+) -> ModerationResponse:
+    moderator = TextModerator(config)
+    return moderator.moderate(request)
