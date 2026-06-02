@@ -1,4 +1,4 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 
 from app.config import PlatformConfig, get_platform_config
 from app.schemas import (
@@ -7,6 +7,7 @@ from app.schemas import (
     TextCheckRequest,
     TextCheckResponse,
 )
+from app.services.auth import AuthContext, verify_app_signature
 from app.services.moderation import TextModerator
 
 
@@ -35,8 +36,20 @@ def ready() -> dict[str, str]:
 @app.post("/v1/text/check", response_model=TextCheckResponse)
 def check_text(
     request: TextCheckRequest,
+    auth: AuthContext = Depends(verify_app_signature),
     config: PlatformConfig = Depends(get_platform_config),
 ) -> TextCheckResponse:
+    if request.business_id != auth.business_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="business_id is not allowed for this app",
+        )
+    if auth.allowed_scenes and request.scene not in auth.allowed_scenes:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="scene is not allowed for this app",
+        )
+
     moderator = TextModerator(config)
     return moderator.check(request)
 

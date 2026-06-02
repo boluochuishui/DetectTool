@@ -47,10 +47,29 @@ $payload = @{
   trace_id = "demo-1"
 } | ConvertTo-Json
 $bytes = [System.Text.Encoding]::UTF8.GetBytes($payload)
+$timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString()
+$nonce = [Guid]::NewGuid().ToString("N")
+$sha256 = [System.Security.Cryptography.SHA256]::Create()
+$bodyHashBytes = $sha256.ComputeHash($bytes)
+$bodyHash = ([BitConverter]::ToString($bodyHashBytes) -replace "-", "").ToLower()
+$signingString = "POST`n/v1/text/check`n$timestamp`n$nonce`n$bodyHash"
+$secretBytes = [System.Text.Encoding]::UTF8.GetBytes("demo-secret")
+$signingBytes = [System.Text.Encoding]::UTF8.GetBytes($signingString)
+$hmac = New-Object System.Security.Cryptography.HMACSHA256
+$hmac.Key = $secretBytes
+$signatureBytes = $hmac.ComputeHash($signingBytes)
+$signature = ([BitConverter]::ToString($signatureBytes) -replace "-", "").ToLower()
+
 Invoke-RestMethod `
   -Method Post `
   -Uri http://127.0.0.1:8010/v1/text/check `
   -ContentType "application/json; charset=utf-8" `
+  -Headers @{
+    "X-App-Id" = "app_001"
+    "X-Timestamp" = $timestamp
+    "X-Nonce" = $nonce
+    "X-Signature" = $signature
+  } `
   -Body $bytes
 ```
 
@@ -72,6 +91,7 @@ python -m pytest
 
 - 支持企业级检测请求结构：`business_id`、`scene`、`text`、`trace_id`、`options`、`metadata`。
 - 支持多业务、多场景策略选择。
+- 支持 `app_id + app_secret + HMAC-SHA256` 接口签名鉴权。
 - 支持多个词库组合检测。
 - 支持白名单词库优先放通。
 - 支持文本预处理：大小写归一、全半角归一、不可见字符清理、重复空白合并。
@@ -80,7 +100,6 @@ python -m pytest
 
 ## 后续迭代建议
 
-- 增加 `app_id + app_secret + HMAC-SHA256` 鉴权。
 - 将本地策略和词库配置迁移到数据库。
 - 接入 Kafka 异步检测链路。
 - 接入 Elasticsearch 支持词库检索、日志检索和报表。

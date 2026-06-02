@@ -167,13 +167,14 @@ sequenceDiagram
 
 任务：
 
-- [ ] 设计业务接入数据模型：`business_app`、`app_secret`。
-- [ ] 实现签名字段校验：`X-App-Id`、`X-Timestamp`、`X-Nonce`、`X-Signature`。
-- [ ] 实现时间窗口校验，避免重放请求。
-- [ ] 实现 nonce 幂等缓存接口，后续可接 Redis。
-- [ ] 实现业务状态校验：启用、禁用、过期。
-- [ ] 为检测接口增加鉴权依赖。
+- [x] 设计业务接入数据模型：`business_app`、`app_secret`。当前使用本地 YAML 配置模拟。
+- [x] 实现签名字段校验：`X-App-Id`、`X-Timestamp`、`X-Nonce`、`X-Signature`。
+- [x] 实现时间窗口校验，避免重放请求。
+- [x] 实现 nonce 幂等缓存接口，当前为内存实现，后续可接 Redis。
+- [x] 实现业务状态校验：启用、禁用。
+- [x] 为主检测接口 `/v1/text/check` 增加鉴权依赖。
 - [ ] 记录鉴权失败日志，不记录明文密钥。
+- [ ] 将业务接入和密钥从本地 YAML 迁移到数据库。
 
 验收标准：
 

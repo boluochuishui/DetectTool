@@ -1,5 +1,21 @@
 default_strategy_id: strategy_default
 
+apps:
+  - app_id: app_001
+    app_secret: demo-secret
+    business_id: biz_001
+    enabled: true
+    allowed_scenes:
+      - comment
+      - private_message
+
+  - app_id: app_disabled
+    app_secret: disabled-secret
+    business_id: biz_001
+    enabled: false
+    allowed_scenes:
+      - comment
+
 dictionaries:
   - dictionary_id: dict_fraud
     name: Fraud blocked terms

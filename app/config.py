@@ -50,7 +50,16 @@ class DetectionStrategy(BaseModel):
     decision: StrategyDecision = Field(default_factory=StrategyDecision)
 
 
+class BusinessApp(BaseModel):
+    app_id: str
+    app_secret: str
+    business_id: str
+    enabled: bool = True
+    allowed_scenes: list[str] = Field(default_factory=list)
+
+
 class PlatformConfig(BaseModel):
+    apps: list[BusinessApp] = Field(default_factory=list)
     dictionaries: list[Dictionary] = Field(default_factory=list)
     strategies: list[DetectionStrategy] = Field(default_factory=list)
     default_strategy_id: str = "strategy_default"
@@ -81,6 +90,12 @@ class PlatformConfig(BaseModel):
         for dictionary in self.dictionaries:
             if dictionary.dictionary_id == dictionary_id:
                 return dictionary
+        return None
+
+    def get_app(self, app_id: str) -> BusinessApp | None:
+        for app in self.apps:
+            if app.app_id == app_id:
+                return app
         return None
 
 

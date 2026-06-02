@@ -22,7 +22,42 @@ Kubernetes 就绪检查。
 
 ## `POST /v1/text/check`
 
-同步检测一条文本是否违规。该接口是当前主接口。
+同步检测一条文本是否违规。该接口是当前主接口，需要业务应用签名鉴权。
+
+### 请求头
+
+```http
+X-App-Id: app_001
+X-Timestamp: 1717300000
+X-Nonce: random-string
+X-Signature: hmac-sha256-hex
+```
+
+签名字符串：
+
+```text
+HTTP_METHOD
+REQUEST_PATH
+X-Timestamp
+X-Nonce
+SHA256(request_body)
+```
+
+示例：
+
+```text
+POST
+/v1/text/check
+1717300000
+random-string
+9f86d081884c7d659a2feaa0c55ad015...
+```
+
+`X-Signature` 计算方式：
+
+```text
+HMAC_SHA256(app_secret, signing_string)
+```
 
 ### 请求
 
@@ -73,7 +108,7 @@ Kubernetes 就绪检查。
 
 ## `POST /v1/moderation/check`
 
-旧版兼容接口。后续开发以 `/v1/text/check` 为主。
+旧版兼容接口，当前不要求签名，主要用于本地调试和兼容旧调用。后续开发以 `/v1/text/check` 为主。
 
 ### 请求
 
